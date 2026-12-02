@@ -1,3 +1,4 @@
+from search_stats import effective_branching_factor
 
 # Define the Node class
 class Node:
@@ -11,7 +12,7 @@ class Node:
         self.expanded = False
 
 
-def smastar(grid, start, goal, heuristic, max_memory=50):
+def smastar(grid, start, goal, heuristic, max_memory=50, return_stats=False):
     """
     Implements the SMA* (Simplified Memory-Bounded A*) algorithm to find the shortest path from start to goal in a grid.
 
@@ -23,10 +24,32 @@ def smastar(grid, start, goal, heuristic, max_memory=50):
     - goal: rendevvous point(row, col)
     - heuristic: function such as manhattan or euclidean
     - max_memory: An integer representing the maximum number of nodes to keep in memory
+    - return_stats: A boolean indicating whether to return search statistics
 
     Returns:
     - returns a list of tuples representing the path from start to goal; Returns None if no path is found or if the memory limit is exceeded.
     """
+    nodes_generated = 0
+    nodes_expanded = 0
+    nodes_evicted = 0
+
+    def finish(path):
+        if not return_stats:
+            return path
+
+        depth = len(path) - 1 if path is not None else None
+
+        stats = {
+            "nodes_generated": nodes_generated,
+            "nodes_expanded": nodes_expanded,
+            "nodes_evicted": nodes_evicted,
+            "depth": depth,
+            "effective_branching_factor": (
+                effective_branching_factor(nodes_generated, depth)
+                if depth is not None else None
+            )
+        }
+        return path, stats
 
     # Validate memory limit
     if not isinstance(max_memory, int) or max_memory < 1:
@@ -37,10 +60,10 @@ def smastar(grid, start, goal, heuristic, max_memory=50):
     # Check that start and goal are valid
     for r, c in (start, goal):
         if not (0 <= r < rows and 0 <= c < cols):
-            return None
+            return finish(None)
     
         if grid[r][c] == 1:
-            return None
+            return finish(None)
 
     directions = [
         (-1, 0),  # Up
@@ -80,14 +103,14 @@ def smastar(grid, start, goal, heuristic, max_memory=50):
                 candidates.append((cost, -(node.g + 1), 1, node, position) ) # append forgotten successors to candidates list
 
         if not candidates:
-            return None
+            return finish(None)
 
         # Select the most promising candidate
         f, depth, kind, current, position = min(candidates, key=lambda item: (item[0], item[1], item[2])) 
 
         # No remaining feasible paths
         if f == float("inf"):
-            return None
+            return finish(None)
 
         # Expand a node that is already in memory
         if position is None:
@@ -101,7 +124,7 @@ def smastar(grid, start, goal, heuristic, max_memory=50):
                     path.append(current.position)
                     current = current.parent
                 path.reverse()
-                return path
+                return finish(path)
             
             current.expanded = True
 
@@ -117,6 +140,8 @@ def smastar(grid, start, goal, heuristic, max_memory=50):
             while ancestor is not None:
                 ancestors.add(ancestor.position) 
                 ancestor = ancestor.parent
+
+            nodes_expanded += 1
 
             # Examine neighboring positions
             for dr, dc in directions:
@@ -140,6 +165,7 @@ def smastar(grid, start, goal, heuristic, max_memory=50):
 
                 # Store successor information
                 current.forgotten[neighbor] = f
+                nodes_generated += 1
 
             backup(current)
             continue # skip to next iteration of the while loop
@@ -175,13 +201,14 @@ def smastar(grid, start, goal, heuristic, max_memory=50):
             del parent.children[worst.position]
 
             memory.remove(worst)
+            nodes_evicted += 1
 
             # Update parent's f-score
             backup(parent)
 
         backup(current)
 
-    return None
+    return finish(None)
 
         
 

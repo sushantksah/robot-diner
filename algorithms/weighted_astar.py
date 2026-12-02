@@ -1,7 +1,8 @@
 
 import heapq
+from search_stats import effective_branching_factor
 
-def weighted_astar(grid, start, goal, heuristic, weight):
+def weighted_astar(grid, start, goal, heuristic, weight, return_stats=False):
     """
     grid: 2D list where 0 = free and 1 = obstacle
     start: starting position (row, col)
@@ -11,6 +12,28 @@ def weighted_astar(grid, start, goal, heuristic, weight):
 
     returns path from start to goal
     """
+    nodes_generated = 0
+    nodes_expanded = 0
+
+    def finish(path):
+        if not return_stats:
+            return path
+
+        depth = len(path) - 1 if path is not None else None
+
+        stats = {
+            "nodes_generated": nodes_generated,
+            "nodes_expanded": nodes_expanded,
+            "depth": depth,
+            "effective_branching_factor": (
+                effective_branching_factor(nodes_generated, depth)
+                if depth is not None else None
+            )
+        }
+
+        return path, stats
+
+
     if not (1 <= weight <= 2):
         raise ValueError("Weight must be between 1 and 2")
     rows, cols = len(grid), len(grid[0])
@@ -18,10 +41,10 @@ def weighted_astar(grid, start, goal, heuristic, weight):
     # Check that start and goal are valid
     for r, c in (start, goal):
         if not (0 <= r < rows and 0 <= c < cols):
-            return None
+            return finish(None)
 
         if grid[r][c] == 1:
-            return None
+            return finish(None)
 
     # initialize Frontier (min-heap) where each item: f_score, g_score, position)
     frontier = []
@@ -54,8 +77,8 @@ def weighted_astar(grid, start, goal, heuristic, weight):
                 current = previous[current]
                 path.append(current) 
             path.reverse()
-            return path  #return the path from start to goal 
-
+            return finish(path) #return the path from start to goal 
+        nodes_expanded += 1
         for dr, dc in directions: #check all the neighbors of the current node
             neighbor = (current[0] + dr, current[1] + dc)
             r, c = neighbor
@@ -76,8 +99,9 @@ def weighted_astar(grid, start, goal, heuristic, weight):
                 g_score[neighbor] = tentative_g_
                 f_score = tentative_g_ + (weight*heuristic(neighbor, goal))
                 heapq.heappush(frontier, (f_score, tentative_g_, neighbor))
+                nodes_generated += 1
                 previous[neighbor] = current #store the previous node for path reconstruction
                 explored.discard(neighbor) #allows for re-exploration of the neighbor if a better path is found
 
-    return None # return None if no path is found
+    return finish(None) # return None if no path is found
 

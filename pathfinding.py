@@ -37,7 +37,7 @@ def run_search(algo_name, grid, start, goal, heuristic, weight=1.5, max_memory=5
     - algo_name: A string representing the name of the algorithm to use.
     - grid: 2D list where 0 = free and 1 = obstacle
     - start: starting position (row, col)
-    - goal: rendevvous point(row, col)
+    - goal: rendezvous point(row, col)
     - heuristic: function 
     - weight: heuristic weight between 1 and 2 
     - max_memory: An integer representing the maximum number of nodes to keep in memory (for SMA*).
@@ -48,7 +48,7 @@ def run_search(algo_name, grid, start, goal, heuristic, weight=1.5, max_memory=5
 
     This function can be called as follows:
     path = run_search( "A*", grid, start, goal, HEURISTICS["Manhattan"])
-)
+
     """
     fn = ALGORITHMS[algo_name]
 

@@ -1,15 +1,39 @@
 import heapq
+from search_stats import effective_branching_factor
 
-def astar(grid, start, goal, heuristic):
+def astar(grid, start, goal, heuristic, return_stats=False):
     """
     grid: 2D list where 0 = free and 1 = obstacle
     start: starting position (row, col)
     goal: rendevvous point(row, col)
     heuristic: function such as manhattan or euclidean
+    return_stats: whether to include search statistics
 
     returns a list of tuples representing the path from start to goal 
     """
-    
+    nodes_generated = 0
+    nodes_expanded = 0
+
+    def finish(path):
+        """
+        If return_stats=True, returns a tuple containing
+        the path and search statistics.
+        """
+        if not return_stats:
+            return path
+
+        depth = len(path) - 1 if path is not None else None
+
+        stats = {
+            "nodes_generated": nodes_generated,
+            "nodes_expanded": nodes_expanded,
+            "depth": depth,
+            "effective_branching_factor": (
+                effective_branching_factor(nodes_generated, depth)
+                if depth is not None else None
+            )
+        }
+        return path, stats
     rows, cols = len(grid), len(grid[0])
 
     # Check that start and goal are valid
@@ -51,7 +75,8 @@ def astar(grid, start, goal, heuristic):
                 current = previous[current]
                 path.append(current) 
             path.reverse()
-            return path  #return the path from start to goal 
+            return finish(path)  #return the path from start to goal 
+        nodes_expanded += 1
 
         for dr, dc in directions: #check all the neighbors of the current node
             neighbor = (current[0] + dr, current[1] + dc)
@@ -73,6 +98,7 @@ def astar(grid, start, goal, heuristic):
                 g_score[neighbor] = tentative_g
                 f_score = tentative_g + heuristic(neighbor, goal)
                 heapq.heappush(frontier, (f_score, tentative_g, neighbor))
+                nodes_generated += 1
                 previous[neighbor] = current #store the previous node for path reconstruction
                 explored.discard(neighbor) #allows for re-exploration of the neighbor if a better path is found
 

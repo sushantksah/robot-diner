@@ -1,5 +1,14 @@
 import math 
 
+# Weights obtained through linear regression in train_heuristic.py.
+# Order: Manhattan distance, Euclidean distance, obstacle density.
+LEARNED_WEIGHTS = (
+    0.41137083493230814,
+    0.826845014318705,
+    1.6437221098697623
+)
+
+
 def manhattan(start,goal):
     distance = abs(start[0] - goal[0]) + abs(start[1] - goal[1])
     return distance 
@@ -61,13 +70,13 @@ def custom(start, goal, grid, penalty=2.0):
     return distance + penalty * density
 
 
-def learned(start, goal, grid, weights):
+def learned(start, goal, grid, weights=LEARNED_WEIGHTS):
     """
     AI disclosure: ChatGPT was used to assist with the design of this heuristic.
 
     Learned heuristic that combines Manhattan distance, Euclidean distance, and obstacle density 
     using weights that can be adjusted based on training or empirical results.
-    
+
     The weights are provided as a tuple (w1, w2, w3) corresponding to the importance of each component in the heuristic calculation.
     """
 

@@ -7,8 +7,9 @@ def astar(grid, start, goal, heuristic):
     goal: rendevvous point(row, col)
     heuristic: function such as manhattan or euclidean
 
-    returns path from start to goal
+    returns a list of tuples representing the path from start to goal 
     """
+    
     rows, cols = len(grid), len(grid[0])
 
     # Check that start and goal are valid
@@ -65,13 +66,13 @@ def astar(grid, start, goal, heuristic):
                 continue
 
         
-            tentative_g_ = current_g + 1 #cost to reach neighbor from start
+            tentative_g = current_g + 1 #cost to reach neighbor from start
 
             #Check if a better path to neighbor has been found
-            if neighbor not in g_score or tentative_g_ < g_score[neighbor]:
-                g_score[neighbor] = tentative_g_
-                f_score = tentative_g_ + heuristic(neighbor, goal)
-                heapq.heappush(frontier, (f_score, tentative_g_, neighbor))
+            if neighbor not in g_score or tentative_g < g_score[neighbor]:
+                g_score[neighbor] = tentative_g
+                f_score = tentative_g + heuristic(neighbor, goal)
+                heapq.heappush(frontier, (f_score, tentative_g, neighbor))
                 previous[neighbor] = current #store the previous node for path reconstruction
                 explored.discard(neighbor) #allows for re-exploration of the neighbor if a better path is found
 

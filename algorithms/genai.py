@@ -1,11 +1,14 @@
+"""
+This is really slow, often generates paths that go into obstacles and thus 
+require recalculation, wastes a lot of API requests, freezes while waiting
+for a response, and is unlikely to find the optimal path.
+"""
 import json
 import requests
 import os
 from google import genai
 from google.genai import errors
 client = genai.Client()
-
-do_prompt = True
 
 def validate_path(path, grid, start, goal):
     """
@@ -88,42 +91,14 @@ def gemini_path(grid, start, goal):
 
 def genai_path(grid, start, goal, model):
     response = None
-    if do_prompt:
-        if model == "Gemini":
-            response = gemini_path(grid, start, goal)
-        elif model == "OpenRouter":
-            response = openrouter_path(grid, start, goal)
-    else: #chatgpt generated this path for 1 robot
-        response = """{
-        "path": [
-            [3, 2],
-            [3, 3],
-            [3, 4],
-            [4, 4],
-            [5, 4],
-            [6, 4],
-            [7, 4],
-            [7, 5],
-            [7, 6],
-            [7, 7],
-            [7, 8],
-            [7, 9],
-            [7, 10],
-            [7, 11],
-            [7, 12],
-            [7, 13],
-            [7, 14],
-            [7, 15],
-            [7, 16],
-            [7, 17],
-            [7, 18],
-            [7, 19],
-            [7, 20],
-            [7, 21],
-            [7, 22],
-            [7, 23]
-        ]
-        }"""
+    if model == "Gemini":
+        response = gemini_path(grid, start, goal)
+    elif model == "OpenRouter":
+        response = openrouter_path(grid, start, goal)
+
+    if response is None:
+        print("No response from model")
+        return None
 
     try:
         json.loads(response)

@@ -36,38 +36,7 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Set, Tuple
 
 from environment import Environment, Position
-from heuristics import euclidean, manhattan, relaxed
-from algorithms.astar import astar
-from algorithms.gbfs import gbfs
-from algorithms.weighted_astar import weighted_astar
-
-# Names shown in the visualizer  ->  function. (Add SMA* here once it exists.)
-ALGORITHMS = {
-    "A*": astar,
-    "Greedy": gbfs,
-    "Weighted A*": weighted_astar,
-}
-HEURISTICS = {
-    "Manhattan": manhattan,
-    "Euclidean": euclidean,
-    "Relaxed": relaxed,
-}
-
-
-def run_search(algo_name: str, grid, start, goal, heuristic, weight: float = 1.5):
-    """
-    Call a search algorithm and return just the path (list of cells) or None.
-
-    The algorithms may return a bare path list (current main branch) or a
-    SearchResult object with a .path attribute; this adapter accepts both so
-    the visualizer keeps working whichever version the team ends up using.
-    """
-    fn = ALGORITHMS[algo_name]
-    if algo_name == "Weighted A*":
-        result = fn(grid, start, goal, heuristic, weight)
-    else:
-        result = fn(grid, start, goal, heuristic)
-    return getattr(result, "path", result)
+from pathfinding import ALGORITHMS, HEURISTICS, run_search
 
 
 @dataclass

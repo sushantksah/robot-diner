@@ -8,8 +8,12 @@ from algorithms.astar import astar
 from algorithms.gbfs import gbfs
 from algorithms.weighted_astar import weighted_astar
 from algorithms.smastar import smastar
-from algorithms.genai import genai_path
 from heuristics import manhattan, euclidean, relaxed, custom, learned
+
+
+def _run_genai(grid, start, goal, *args, **kwargs):
+    from algorithms.genai import genai_path
+    return genai_path(grid, start, goal, *args, **kwargs)
 
 
 ALGORITHMS = {
@@ -17,7 +21,7 @@ ALGORITHMS = {
     "Greedy": gbfs,
     "Weighted A*": weighted_astar,
     "SMA*": smastar,
-    "Generative AI": genai_path
+    "Generative AI": _run_genai
 }
 
 HEURISTICS = {

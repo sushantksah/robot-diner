@@ -3,12 +3,27 @@ This is really slow, often generates paths that go into obstacles and thus
 require recalculation, wastes a lot of API requests, freezes while waiting
 for a response, and is unlikely to find the optimal path.
 """
+from importlib.resources import path
 import json
 import requests
 import os
+
 from google import genai
+from google.genai import types
 from google.genai import errors
-client = genai.Client()
+
+client = genai.Client(
+    http_options=types.HttpOptions(
+        retry_options=types.HttpRetryOptions(
+            attempts=5,
+            initial_delay=1.0,
+            max_delay=60.0,
+            exp_base=2.0,
+            jitter=0.5,
+            http_status_codes=[429, 503],
+        )
+    )
+)
 
 def validate_path(path, grid, start, goal):
     """
@@ -80,10 +95,8 @@ def gemini_path(grid, start, goal):
             contents=prompt,
         )
     except errors.ClientError as e:
-        print(f"Gemini API request failed: {e}") #probs api limit
+        print(f"Gemini API request failed: {e}") #probs error 429
         return None
-
-    print(f"Gemini response: {response.text}")
 
     return "\n".join(response.text.splitlines()[1:-1]) # gemini appends ```json/``` to start/end so remove those lines
 
@@ -97,25 +110,21 @@ def genai_path(grid, start, goal, model):
         response = openrouter_path(grid, start, goal)
 
     if response is None:
-        print("No response from model")
         return None
 
     try:
         json.loads(response)
         
     except json.JSONDecodeError:
-        print("failed to decode json from response")
         # if response isn't valid
         return None
-
-    print("response is valid json")
         
     path = tuple(tuple(coord) for coord in json.loads(response).get("path"))
-    print(f"Path returned by {model}: {path}")
     if validate_path(path, grid, start, goal):
-        return path
-    else:
-        return None
+        path = None
+
+    stats = {"depth": len(path) if path else None, "nodes_generated": 0, "nodes_expanded": 0, "nodes_evicted": 0, "effective_branching_factor": 0} # can't really tell what nodes it expanded 
+    return path, stats
     
 
 def openrouter_path(grid, start, goal): 
@@ -165,9 +174,6 @@ def openrouter_path(grid, start, goal):
         })
     )
 
-        
-
-    print(f"OpenRouter response: {response.text}")
     response = response.json().get("choices", [{}])[0].get("message", {}).get("content", "")
 
     return response

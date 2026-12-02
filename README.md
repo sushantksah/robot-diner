@@ -93,6 +93,19 @@ python3 tests/test_environment.py
 python3 tests/test_cooperative_simulation.py
 ```
 
+To compare shared-information cooperative runs across all non-GenAI algorithm
+and heuristic combinations:
+
+```bash
+python3 plotting.py --maps maps/example.txt --output cooperative-metrics.png
+```
+
+Every run enables map sharing. The chart compares arrival rate, ticks, moves,
+map messages and cells shared, waits, planning time, and known cells. Use
+`--algorithms "A*" "Greedy"` and `--heuristics Manhattan Euclidean` to select a
+subset; `Generative AI` is excluded. Larger maps and more robots can take
+longer because every algorithm/heuristic pair runs a complete simulation.
+
 ## Robot Intelligence and Communication (Member 3)
 
 `robot.py` gives each robot an independent local map: -1 unknown, 0 free, 1

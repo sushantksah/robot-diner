@@ -2,6 +2,8 @@ from pathfinding import ALGORITHMS, HEURISTICS
 from heuristics import custom, learned
 import time
 
+# hacky
+
 grid = [
     [0, 0, 0, 0, 0],
     [0, 1, 1, 1, 0],
@@ -38,6 +40,10 @@ def run_test(algo_name, algorithm, heuristic):
             grid, start, goal, heuristic,
             max_memory=50,
             return_stats=True
+        )
+    elif algo_name == "Generative AI":
+        path, stats = algorithm(
+            grid, start, goal, "Gemini",
         )
 
     else:

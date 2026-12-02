@@ -34,16 +34,17 @@ import os
 import sys
 import pygame
 
+from dotenv import load_dotenv
+load_dotenv()
+
 from collections import deque
 from functools import partial
 from environment import Environment, load_environment
 from simulation import ALGORITHMS, HEURISTICS, BasicSimulation
 from cooperative_simulation import CooperativeSimulation
 from restaurant import make_restaurant
-from dotenv import load_dotenv
 
-# api
-load_dotenv()
+
 
 # The headless flag must be applied BEFORE pygame is imported/initialised.
 if "--screenshot" in sys.argv:

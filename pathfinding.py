@@ -8,7 +8,7 @@ from algorithms.astar import astar
 from algorithms.gbfs import gbfs
 from algorithms.weighted_astar import weighted_astar
 from algorithms.smastar import smastar
-
+from algorithms.genai import genai_path
 from heuristics import manhattan, euclidean, relaxed, custom, learned
 
 
@@ -17,6 +17,7 @@ ALGORITHMS = {
     "Greedy": gbfs,
     "Weighted A*": weighted_astar,
     "SMA*": smastar,
+    "Generative AI": genai_path
 }
 
 HEURISTICS = {
@@ -65,6 +66,9 @@ def run_search(algo_name, grid, start, goal, heuristic, weight=1.5, max_memory=5
 
     elif algo_name == "SMA*":
         result = fn(grid, start, goal, heuristic, max_memory)
+
+    elif algo_name == "Generative AI":
+        result = fn(grid, start, goal, "Gemini") # create ui for this later?
 
     else:
         result = fn(grid, start, goal, heuristic)

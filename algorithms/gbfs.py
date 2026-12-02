@@ -7,7 +7,7 @@ def gbfs(grid, start, goal, heuristic):
     goal: rendevvous point(row, col)
     heuristic: function from heuristic.py 
 
-    returns path from start to goal using f(n) = h(n) and returns None if no path is found
+    returns a list of tuples representing the path from start to goal using f(n) = h(n) and returns None if no path is found
     """
     rows, cols = len(grid), len(grid[0])
 

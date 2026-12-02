@@ -7,10 +7,12 @@ def weighted_astar(grid, start, goal, heuristic, weight):
     start: starting position (row, col)
     goal: rendevvous point(row, col)
     heuristic: function such as manhattan or euclidean
-    weight: 
+    weight: heuristic weight between 1 and 2 
 
     returns path from start to goal
     """
+    if not (1 <= weight <= 2):
+        raise ValueError("Weight must be between 1 and 2")
     rows, cols = len(grid), len(grid[0])
 
     # Check that start and goal are valid

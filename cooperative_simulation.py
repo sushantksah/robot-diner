@@ -25,7 +25,8 @@ class CooperativeSimulation:
 
     def __init__(self, env: Environment, algorithm: str = "A*",
                  heuristic: str = "Manhattan", weight: float = 1.5,
-                 sensor_radius: int = 2, share_maps: bool = True):
+                 sensor_radius: int = 2, share_maps: bool = True,
+                 defer_planning: bool = False):
         if env.num_robots < 1:
             raise ValueError("simulation needs at least one robot")
         if algorithm not in ALGORITHMS or heuristic not in HEURISTICS:
@@ -40,6 +41,7 @@ class CooperativeSimulation:
         self.weight = weight
         self.sensor_radius = sensor_radius
         self.share_maps = share_maps
+        self.defer_planning = defer_planning
         self.reset()
 
     def reset(self) -> None:
@@ -60,7 +62,10 @@ class CooperativeSimulation:
         for robot in self.robots:
             robot.arrived = robot.pos == self.env.rendezvous
         self._sense_and_share()
-        self._refresh_paths()
+        # The visualizer can rebuild settings without running searches on
+        # every selector click. step() refreshes paths before any movement.
+        if not self.defer_planning:
+            self._refresh_paths()
 
     def _sense_and_share(self) -> int:
         changed = sum(robot.sense(self.env, self.tick) for robot in self.robots)

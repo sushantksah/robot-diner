@@ -56,11 +56,13 @@ class BasicSimulation:
     STALL_LIMIT = 12  # ticks with zero movement before we call it "stalled"
 
     def __init__(self, env: Environment, algorithm: str = "A*",
-                 heuristic: str = "Manhattan", weight: float = 1.5):
+                 heuristic: str = "Manhattan", weight: float = 1.5,
+                 defer_planning: bool = False):
         self.env = env
         self.algorithm = algorithm
         self.heuristic = heuristic
         self.weight = weight
+        self.defer_planning = defer_planning
         self.discovered: Set[Position] = set()  # unused here (full knowledge)
         self.reset()
 
@@ -75,7 +77,9 @@ class BasicSimulation:
         for r in self.robots:
             if r.pos == self.env.rendezvous:
                 r.arrived = True
-            self._plan(r, self.env.grid)
+            if not self.defer_planning:
+                self._plan(r, self.env.grid)
+        self._planning_pending = self.defer_planning
 
     def _plan(self, robot: RobotView, grid) -> bool:
         """(Re)plan this robot's path from where it stands to the rendezvous."""
@@ -92,6 +96,11 @@ class BasicSimulation:
     def step(self) -> None:
         if self.done or self.stalled:
             return
+        if self._planning_pending:
+            for robot in self.robots:
+                if not robot.arrived:
+                    self._plan(robot, self.env.grid)
+            self._planning_pending = False
         self.tick += 1
         goal = self.env.rendezvous
         active = [r for r in self.robots if not r.arrived]

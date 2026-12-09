@@ -92,16 +92,17 @@ class Button:
 
 class App:
     def __init__(self, env: Environment, algorithm="A*", heuristic="Manhattan",
-                 weight=1.5, robots=None, sim_factory=CooperativeSimulation,
+                 weight=1.5, robots=None, sim_factory=None,
                  robot_view=False):
         self.base_env = env                       # the full map (all robots)
         self.algorithm = algorithm
         self.heuristic = heuristic
         self.weight = weight
         self.n_robots = robots or env.num_robots
-        self.sim_factory = sim_factory            # Member 3 can pass their own simulation class
+        self.sim_factory = sim_factory or partial(CooperativeSimulation, defer_planning=True)
         self.speed_idx = 2
         self.playing = False
+        self.notice = ""
         self.accum = 0.0                          # time since last tick
         self.robot_view = robot_view             # display only; never changes robot knowledge
 
@@ -134,10 +135,12 @@ class App:
     def rebuild(self):
         """(Re)create the simulation from the current settings, paused at tick 0."""
         env = self.base_env.with_robots(self.n_robots)
+        sim = self.sim_factory(env, self.algorithm, self.heuristic, self.weight)
         self.env = env
-        self.sim = self.sim_factory(env, self.algorithm, self.heuristic, self.weight)
+        self.sim = sim
         self.playing = False
         self.accum = 0.0
+        self.notice = "Press Play or Step to plan"
 
     def _find_walls(self):
         """
@@ -217,11 +220,34 @@ class App:
 
     def step_once(self):
         self.playing = False
-        self.sim.step()
+        self._step_simulation()
+
+    def _step_simulation(self):
+        try:
+            self.sim.step()
+        except (ImportError, ValueError) as exc:
+            if self.algorithm != "Generative AI":
+                raise
+            self.playing = False
+            self.notice = "GenAI unavailable; see terminal"
+            print(f"Generative AI unavailable: {exc}. Select another algorithm.")
+            return False
+        self.notice = ""
+        return True
 
     def change_algorithm(self, step):
+        previous = self.algorithm
         self.algorithm = self._cycle(ALGORITHMS, self.algorithm, step)
-        self.rebuild()
+        try:
+            self.rebuild()
+        except (ImportError, ValueError) as exc:
+            attempted = self.algorithm
+            self.algorithm = previous
+            if attempted != "Generative AI":
+                raise
+            self.playing = False
+            self.notice = "GenAI unavailable; see terminal"
+            print(f"Generative AI unavailable: {exc}. Keeping {previous}.")
 
     def change_heuristic(self, step):
         self.heuristic = self._cycle(HEURISTICS, self.heuristic, step)
@@ -516,6 +542,8 @@ class App:
             text("All robots arrived!", y + 8, self.font, (120, 230, 160))
         elif self.sim.stalled:
             text("Stalled: robots are stuck", y + 8, self.font, (255, 140, 120))
+        if self.notice:
+            text(self.notice, self.win_h - 48, self.font_small, (255, 140, 120))
         text("SPACE play  S step  R reset  F view", self.win_h - 24, self.font_small, PANEL_DIM)
 
         mouse = pygame.mouse.get_pos()
@@ -588,9 +616,10 @@ class App:
             if self.playing:
                 self.accum += dt
                 interval = 1.0 / SPEEDS[self.speed_idx]
-                while self.accum >= interval:
+                while self.playing and self.accum >= interval:
                     self.accum -= interval
-                    self.sim.step()
+                    if not self._step_simulation():
+                        break
                 if self.sim.done or self.sim.stalled:
                     self.playing = False
             self.render()
@@ -613,8 +642,9 @@ def main():
     args = p.parse_args()
 
     env = load_environment(args.map)
-    factory = BasicSimulation if args.basic else partial(
-        CooperativeSimulation, sensor_radius=args.sensor_radius, share_maps=not args.no_sharing)
+    factory = partial(BasicSimulation, defer_planning=True) if args.basic else partial(
+        CooperativeSimulation, sensor_radius=args.sensor_radius,
+        share_maps=not args.no_sharing, defer_planning=True)
     app = App(env, args.algo, args.heuristic, args.weight, args.robots,
               sim_factory=factory, robot_view=args.robot_view)
     if args.screenshot:

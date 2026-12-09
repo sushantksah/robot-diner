@@ -1,3 +1,4 @@
+from math import ceil
 from search_stats import effective_branching_factor
 
 # Define the Node class
@@ -73,7 +74,11 @@ def smastar(grid, start, goal, heuristic, max_memory=50, return_stats=False):
     ]
 
     # Initialize starting node
-    root = Node(start, 0, heuristic(start, goal))
+    # Every move costs one whole step. Round lower bounds up to that cost
+    # resolution so fractional heuristics do not cause repeated eviction and
+    # regeneration between scores that cannot represent different path costs.
+    # For admissible heuristics this remains an admissible lower bound.
+    root = Node(start, 0, ceil(heuristic(start, goal)))
 
     memory = [root] # List to store nodes in memory
 
@@ -161,7 +166,7 @@ def smastar(grid, start, goal, heuristic, max_memory=50, return_stats=False):
                     continue
 
                 tentative_g = current.g + 1 #cost to reach neighbor from start
-                f = max(tentative_g + heuristic(neighbor, goal), current.f) 
+                f = max(tentative_g + ceil(heuristic(neighbor, goal)), current.f)
 
                 # Store successor information
                 current.forgotten[neighbor] = f

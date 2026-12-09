@@ -34,8 +34,14 @@ import os
 import sys
 import pygame
 
-from dotenv import load_dotenv
-load_dotenv()
+# .env files are optional; local search algorithms need no API credentials.
+try:
+    from dotenv import load_dotenv
+except ModuleNotFoundError as exc:
+    if exc.name != "dotenv":
+        raise
+else:
+    load_dotenv()
 
 from collections import deque
 from functools import partial
